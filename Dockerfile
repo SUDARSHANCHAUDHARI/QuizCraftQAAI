@@ -16,6 +16,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy app code
 COPY app ./app
 
+# Run as an unprivileged user
+RUN useradd --create-home --uid 1000 app
+USER app
+
 # Expose port
 EXPOSE 8000
 

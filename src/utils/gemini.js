@@ -2,9 +2,10 @@ const GEMINI_API_URL =
   "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent";
 
 async function callGemini(apiKey, prompt) {
-  const res = await fetch(`${GEMINI_API_URL}?key=${apiKey}`, {
+  // Key goes in a header so it stays out of URLs, history and proxy logs.
+  const res = await fetch(GEMINI_API_URL, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
     body: JSON.stringify({
       contents: [{ parts: [{ text: prompt }] }],
       generationConfig: { temperature: 0.7 },
