@@ -1,7 +1,7 @@
 
 import logging
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from app.services.gemini import generate_study_plan
 
 router = APIRouter()
@@ -12,8 +12,8 @@ logger = logging.getLogger("quizcraftqa-ai.study_plan")
 
 class StudyPlanRequest(BaseModel):
     text: str
-    weeks: int = 4
-    weak_topics: list[str] = []
+    weeks: int = Field(default=4, ge=1, le=52)
+    weak_topics: list[str] = Field(default=[], max_length=20)
 
 
 
@@ -30,4 +30,4 @@ async def study_plan(request: StudyPlanRequest):
         return {"plan": plan}
     except Exception as e:
         logger.error(f"Error generating study plan: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Failed to generate study plan")
