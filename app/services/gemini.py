@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 genai.configure(api_key=os.environ["GEMINI_API_KEY"])
-model = genai.GenerativeModel(os.getenv("GEMINI_MODEL", "gemini-1.5-flash"))
+model = genai.GenerativeModel(os.getenv("GEMINI_MODEL", "gemini-3.8-flash"))
 
 
 async def generate_questions(text: str, question_type: str, count: int) -> list:
