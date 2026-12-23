@@ -1,8 +1,8 @@
 
 import logging
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from app.services.gemini import generate_study_plan
+from app.services.gemini import generate_study_plan, require_gemini_key
 
 router = APIRouter()
 
@@ -18,16 +18,19 @@ class StudyPlanRequest(BaseModel):
 
 
 @router.post("/study-plan")
-async def study_plan(request: StudyPlanRequest):
+async def study_plan(request: StudyPlanRequest, api_key: str = Depends(require_gemini_key)):
     try:
         logger.info(f"Generating study plan: weeks={request.weeks}, weak_topics={request.weak_topics}")
         plan = await generate_study_plan(
+            api_key=api_key,
             text=request.text,
             weeks=request.weeks,
             weak_topics=request.weak_topics,
         )
         logger.info("Study plan generated successfully")
         return {"plan": plan}
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Error generating study plan: {e}")
         raise HTTPException(status_code=500, detail="Failed to generate study plan")

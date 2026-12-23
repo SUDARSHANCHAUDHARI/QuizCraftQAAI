@@ -13,6 +13,7 @@ AI-powered ISTQB question and study plan generator. Paste syllabus text, enter y
 - [Quick Start](#quick-start)
 - [Getting a Gemini API Key](#getting-a-gemini-api-key)
 - [Build for Production](#build-for-production)
+- [Optional Python Backend](#optional-python-backend)
 - [Tech Stack](#tech-stack)
 - [Related Projects](#related-projects)
 - [About](#about)
@@ -46,6 +47,20 @@ Open `http://localhost:5173`. Go to **Settings**, enter your Gemini API key, the
 npm run build
 npm run preview
 ```
+
+## Optional Python Backend
+
+The web app does not use it. It is a small FastAPI service for calling the same prompts from your own scripts.
+
+```bash
+pip install -r requirements.txt
+API_TOKEN=choose-a-token uvicorn app.main:app
+```
+
+The server holds no Gemini key. Every request to `/generate` and `/study-plan` needs two headers:
+
+- `X-API-Token`: the `API_TOKEN` the server was started with
+- `X-Gemini-API-Key`: your own Gemini API key, used for that request only
 
 ## Tech Stack
 
