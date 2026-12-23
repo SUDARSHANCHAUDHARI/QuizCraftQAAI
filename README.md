@@ -52,7 +52,7 @@ npm run preview
 - React 19 (no build-time JSX — uses `React.createElement`)
 - Vite 4
 - Tailwind CSS 3
-- Gemini API (`gemini-1.5-flash`) via direct browser fetch
+- Gemini API (`gemini-3.8-flash`) via direct browser fetch
 
 ## Related Projects
 
