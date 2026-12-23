@@ -1,6 +1,6 @@
 fastapi
 uvicorn[standard]
-google-generativeai
+google-genai>=3.8,<4
 python-dotenv
 pydantic
 pytest

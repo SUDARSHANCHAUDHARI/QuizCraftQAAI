@@ -1,28 +1,52 @@
 import os
-from unittest.mock import MagicMock
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
 
 os.environ.setdefault("API_TOKEN", "test-token")
-# app.services.gemini reads the key at import time; the model itself is mocked below.
-os.environ.setdefault("GEMINI_API_KEY", "test-key")
+from google.genai import errors
 from app.main import app
 from app.services import gemini
 
-client = TestClient(app, headers={"X-API-Token": os.environ["API_TOKEN"]})
+TOKEN = {"X-API-Token": os.environ["API_TOKEN"]}
+client = TestClient(app, headers={**TOKEN, "X-Gemini-API-Key": "caller-key"})
+
+
+class FakeGemini:
+    """Stands in for genai.Client so tests never touch the network or need a real key."""
+
+    def __init__(self):
+        self.keys = []
+        self.error = None
+        self.text = (
+            '```json\n[{"type": "mcq", "prompt": "Q?", "options": ["a", "b", "c", "d"], '
+            '"correctAnswer": "a", "explanation": "e", "difficulty": "easy"}]\n```'
+        )
+        self.models = self
+        self.aio = self
+
+    def __call__(self, *, api_key, vertexai):
+        self.keys.append(api_key)
+        return self
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *args):
+        return None
+
+    async def generate_content(self, *, model, contents):
+        if self.error:
+            raise self.error
+        return SimpleNamespace(text=self.text)
 
 
 @pytest.fixture(autouse=True)
-def fake_model(monkeypatch):
-    # Replace the Gemini model so tests never touch the network or need a real key.
-    model = MagicMock()
-    model.generate_content.return_value.text = (
-        '```json\n[{"type": "mcq", "prompt": "Q?", "options": ["a", "b", "c", "d"], '
-        '"correctAnswer": "a", "explanation": "e", "difficulty": "easy"}]\n```'
-    )
-    monkeypatch.setattr(gemini, "model", model)
-    return model
+def fake_gemini(monkeypatch):
+    fake = FakeGemini()
+    monkeypatch.setattr(gemini.genai, "Client", fake)
+    return fake
 
 def test_health_check():
     response = client.get("/")
@@ -54,3 +78,27 @@ def test_study_plan():
     assert response.status_code == 200
     assert "plan" in response.json()
     assert isinstance(response.json()["plan"], str)
+
+ROUTES = ["/generate", "/study-plan"]
+
+@pytest.mark.parametrize("route", ROUTES)
+@pytest.mark.parametrize("headers", [{}, {"X-Gemini-API-Key": "  "}])
+def test_missing_gemini_key_is_refused(route, headers, fake_gemini, monkeypatch):
+    # A key in the server environment must never be used for callers.
+    monkeypatch.setenv("GEMINI_API_KEY", "server-key")
+    response = TestClient(app).post(route, json={"text": "x"}, headers={**TOKEN, **headers})
+    assert response.status_code == 400
+    assert "X-Gemini-API-Key" in response.json()["detail"]
+    assert fake_gemini.keys == []
+
+@pytest.mark.parametrize("route", ROUTES)
+def test_each_request_uses_its_own_key(route, fake_gemini):
+    for key in ("key-a", "key-b"):
+        assert client.post(route, json={"text": "x"}, headers={"X-Gemini-API-Key": key}).status_code == 200
+    assert fake_gemini.keys == ["key-a", "key-b"]
+
+@pytest.mark.parametrize("route", ROUTES)
+@pytest.mark.parametrize("gemini_code, expected", [(400, 400), (403, 400), (429, 429), (503, 500)])
+def test_gemini_errors(route, gemini_code, expected, fake_gemini):
+    fake_gemini.error = errors.APIError(gemini_code, {"error": {"message": "m", "status": "S"}})
+    assert client.post(route, json={"text": "x"}).status_code == expected
