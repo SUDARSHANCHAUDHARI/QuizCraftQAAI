@@ -1,16 +1,15 @@
 import React from "react";
-import { saveApiKey, clearApiKey, getRemember, setRemember } from "../utils/storage.js";
+import { saveApiKey, clearApiKey } from "../utils/storage.js";
 
 const h = React.createElement;
 
 export default function ApiKeyInput({ apiKey, onSave, onClear }) {
   const [draft, setDraft] = React.useState(apiKey || "");
-  const [remember, setRememberState] = React.useState(() => getRemember());
   const [saved, setSaved] = React.useState(!!apiKey);
 
   function handleSave() {
     if (!draft.trim()) return;
-    saveApiKey(draft.trim(), remember);
+    saveApiKey(draft.trim());
     setSaved(true);
     onSave(draft.trim());
   }
@@ -20,11 +19,6 @@ export default function ApiKeyInput({ apiKey, onSave, onClear }) {
     setDraft("");
     setSaved(false);
     onClear();
-  }
-
-  function toggleRemember(val) {
-    setRememberState(val);
-    setRemember(val);
   }
 
   return h(
@@ -42,7 +36,7 @@ export default function ApiKeyInput({ apiKey, onSave, onClear }) {
       h(
         "p",
         { className: "text-xs text-slate-500" },
-        "Your key is stored only in your browser and never sent to any server. ",
+        "Your key stays in this tab's memory and is sent only to the Gemini API. Reloading the page clears it. ",
         h(
           "a",
           {
@@ -91,18 +85,7 @@ export default function ApiKeyInput({ apiKey, onSave, onClear }) {
             }),
             h(
               "div",
-              { className: "flex items-center justify-between" },
-              h(
-                "label",
-                { className: "flex items-center gap-2 text-sm text-slate-600 cursor-pointer" },
-                h("input", {
-                  type: "checkbox",
-                  checked: remember,
-                  onChange: (e) => toggleRemember(e.target.checked),
-                  className: "h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary/40",
-                }),
-                "Remember across sessions"
-              ),
+              { className: "flex items-center justify-end" },
               h(
                 "button",
                 {
