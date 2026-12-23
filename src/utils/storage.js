@@ -1,44 +1,30 @@
-const SS_KEY = "quizcraftqa_ai_gemini_key";
-const LS_KEY = "quizcraftqa_ai_gemini_key";
-const LS_REMEMBER = "quizcraftqa_ai_remember";
+// The key is kept in memory only. This app shares the github.io origin with
+// other project sites, and any of them can read localStorage and sessionStorage.
+const LEGACY_KEYS = ["quizcraftqa_ai_gemini_key", "quizcraftqa_ai_remember"];
 
-export function loadApiKey() {
-  try {
-    const remember = localStorage.getItem(LS_REMEMBER) === "true";
-    return remember
-      ? localStorage.getItem(LS_KEY) || ""
-      : sessionStorage.getItem(SS_KEY) || "";
-  } catch {
-    return "";
+let apiKey = "";
+
+function removeLegacyKeys() {
+  for (const store of ["localStorage", "sessionStorage"]) {
+    try {
+      for (const name of LEGACY_KEYS) globalThis[store].removeItem(name);
+    } catch {
+      // Storage is blocked or unavailable, so there is nothing to remove.
+    }
   }
 }
 
-export function saveApiKey(key, remember) {
-  try {
-    if (remember) {
-      localStorage.setItem(LS_KEY, key);
-      localStorage.setItem(LS_REMEMBER, "true");
-      sessionStorage.removeItem(SS_KEY);
-    } else {
-      sessionStorage.setItem(SS_KEY, key);
-      localStorage.removeItem(LS_KEY);
-      localStorage.setItem(LS_REMEMBER, "false");
-    }
-  } catch {}
+export function loadApiKey() {
+  // Older versions saved the key in browser storage. Delete what they left behind.
+  removeLegacyKeys();
+  return apiKey;
+}
+
+export function saveApiKey(key) {
+  apiKey = key;
 }
 
 export function clearApiKey() {
-  try {
-    localStorage.removeItem(LS_KEY);
-    localStorage.removeItem(LS_REMEMBER);
-    sessionStorage.removeItem(SS_KEY);
-  } catch {}
-}
-
-export function getRemember() {
-  try { return localStorage.getItem(LS_REMEMBER) === "true"; } catch { return false; }
-}
-
-export function setRemember(val) {
-  try { localStorage.setItem(LS_REMEMBER, String(val)); } catch {}
+  apiKey = "";
+  removeLegacyKeys();
 }

@@ -22,7 +22,7 @@ AI-powered ISTQB question and study plan generator. Paste syllabus text, enter y
 - Generate MCQ, True/False, and Fill-in-the-Blank questions from any ISTQB syllabus text
 - Generate a personalised week-by-week study plan with weak topic focus
 - Export generated questions as JSON or CSV
-- Gemini API key stored in your browser only — never sent to any server
+- Gemini API key kept in memory only: it is sent only to the Gemini API and cleared when you reload the page
 - Static app — deploys to GitHub Pages
 
 ## Quick Start

@@ -1,37 +1,64 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import { loadApiKey } from "../utils/storage.js";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { loadApiKey, saveApiKey, clearApiKey } from "../utils/storage.js";
+
+const KEY = "quizcraftqa_ai_gemini_key";
+const REMEMBER = "quizcraftqa_ai_remember";
+
+function fakeStorage() {
+  const items = new Map();
+  return {
+    getItem: (name) => items.get(name) ?? null,
+    setItem: (name, value) => items.set(name, String(value)),
+    removeItem: (name) => items.delete(name),
+    get length() {
+      return items.size;
+    },
+  };
+}
 
 beforeEach(() => {
-  localStorage.clear();
-  sessionStorage.clear();
+  vi.stubGlobal("localStorage", fakeStorage());
+  vi.stubGlobal("sessionStorage", fakeStorage());
+  clearApiKey();
 });
 
-describe("loadApiKey", () => {
-  it("returns empty string when nothing is stored", () => {
+afterEach(() => vi.unstubAllGlobals());
+
+describe("API key storage", () => {
+  it("returns an empty string when no key was saved", () => {
     expect(loadApiKey()).toBe("");
   });
 
-  it("reads from sessionStorage when remember is false", () => {
-    localStorage.setItem("quizcraftqa_ai_remember", "false");
-    sessionStorage.setItem("quizcraftqa_ai_gemini_key", "session-key");
-    expect(loadApiKey()).toBe("session-key");
+  it("returns the saved key", () => {
+    saveApiKey("my-key");
+    expect(loadApiKey()).toBe("my-key");
   });
 
-  it("reads from localStorage when remember is true", () => {
-    localStorage.setItem("quizcraftqa_ai_remember", "true");
-    localStorage.setItem("quizcraftqa_ai_gemini_key", "local-key");
-    expect(loadApiKey()).toBe("local-key");
+  it("never writes the key to browser storage", () => {
+    saveApiKey("my-key");
+    expect(localStorage.length).toBe(0);
+    expect(sessionStorage.length).toBe(0);
   });
 
-  it("returns empty string when remember is true but no key stored", () => {
-    localStorage.setItem("quizcraftqa_ai_remember", "true");
+  it("forgets the key when cleared", () => {
+    saveApiKey("my-key");
+    clearApiKey();
     expect(loadApiKey()).toBe("");
   });
 
-  it("prefers localStorage over sessionStorage when remember is true", () => {
-    localStorage.setItem("quizcraftqa_ai_remember", "true");
-    localStorage.setItem("quizcraftqa_ai_gemini_key", "local-key");
-    sessionStorage.setItem("quizcraftqa_ai_gemini_key", "session-key");
-    expect(loadApiKey()).toBe("local-key");
+  it("deletes a key saved by an older version and does not reuse it", () => {
+    localStorage.setItem(KEY, "old-key");
+    localStorage.setItem(REMEMBER, "true");
+    sessionStorage.setItem(KEY, "old-session-key");
+    expect(loadApiKey()).toBe("");
+    expect(localStorage.length).toBe(0);
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it("still works when browser storage is blocked", () => {
+    vi.stubGlobal("localStorage", undefined);
+    vi.stubGlobal("sessionStorage", undefined);
+    saveApiKey("my-key");
+    expect(loadApiKey()).toBe("my-key");
   });
 });
